@@ -27,11 +27,16 @@ jobs:
         with:
           workspaces: src-tauri
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # Vorkompilierte CLI über npm: Sekunden statt 10 Minuten Kompilieren
       - name: Tauri-CLI installieren
-        run: cargo install tauri-cli --version "^2" --locked
+        run: npm install -g @tauri-apps/cli@^2
 
       - name: Installer bauen
-        run: cargo tauri build --bundles nsis
+        run: tauri build --bundles nsis
 
       - name: Installer hochladen
         uses: actions/upload-artifact@v4
