@@ -25,6 +25,8 @@ pub enum Mode {
     Region,
     Fullscreen,
     LastRegion,
+    /// Aktives Fenster sofort, ohne Overlay
+    Window,
 }
 
 impl Mode {
@@ -32,6 +34,7 @@ impl Mode {
         match s {
             "fullscreen" => Mode::Fullscreen,
             "last" => Mode::LastRegion,
+            "window" => Mode::Window,
             _ => Mode::Region,
         }
     }
@@ -64,8 +67,14 @@ pub struct OpenPayload {
     pub detect_windows: bool,
     pub show_magnifier: bool,
     pub theme: String,
+    pub accent: String,
     /// Name des Workflows, falls einer aktiv ist (wird im Overlay angezeigt)
     pub workflow: Option<String>,
+    /// Mauszeiger beim Auslösen (Monitor-Koordinaten), damit das Fenster darunter
+    /// sofort markiert ist
+    pub cursor: Option<(i32, i32)>,
+    /// Speichert Enter zusätzlich? (für die Beschriftung des Knopfs)
+    pub auto_save: bool,
 }
 
 /// Aktionen, die das Overlay schicken kann.
@@ -146,6 +155,26 @@ fn start(app: &AppHandle, trigger: Trigger) -> Result<(), String> {
 
     // Sofort-Modi ohne Overlay
     match trigger.mode {
+        Mode::Window => {
+            let target = crate::win32::foreground().and_then(|win| {
+                let (cx, cy) = (
+                    win.rect.x + win.rect.w as i32 / 2,
+                    win.rect.y + win.rect.h as i32 / 2,
+                );
+                let i = capture::frame_at(&frames, cx, cy)?;
+                Some((i, win.rect))
+            });
+            if let Some((i, r)) = target {
+                let f = &frames[i];
+                if let Some((w, h, rgba)) = capture::crop(f, r.x - f.x, r.y - f.y, r.w, r.h) {
+                    let (sx, sy) = (r.x.max(f.x), r.y.max(f.y));
+                    let shot = Shot::new(w, h, rgba, f.scale, sx, sy);
+                    output::deliver(app, shot, delivery_for(&trigger.workflow));
+                    return Ok(());
+                }
+            }
+            // Kein Fenster aktiv -> normale Auswahl
+        }
         Mode::Fullscreen => {
             let i = app
                 .cursor_position()
@@ -186,6 +215,7 @@ fn start(app: &AppHandle, trigger: Trigger) -> Result<(), String> {
         .map(|f| capture::windows_on(f, &all_windows))
         .collect();
     let workflow_name = trigger.workflow.as_ref().map(|w| w.name.clone());
+    let cursor = app.cursor_position().ok();
     let payloads: Vec<OpenPayload> = frames
         .iter()
         .enumerate()
@@ -198,7 +228,12 @@ fn start(app: &AppHandle, trigger: Trigger) -> Result<(), String> {
             detect_windows: settings.detect_windows,
             show_magnifier: settings.show_magnifier,
             theme: settings.theme.clone(),
+            accent: settings.accent.clone(),
             workflow: workflow_name.clone(),
+            cursor: cursor
+                .map(|c| (c.x as i32 - f.x, c.y as i32 - f.y))
+                .filter(|&(x, y)| x >= 0 && y >= 0 && x < f.width as i32 && y < f.height as i32),
+            auto_save: settings.auto_save,
         })
         .collect();
     let geometry: Vec<(i32, i32, u32, u32)> = frames

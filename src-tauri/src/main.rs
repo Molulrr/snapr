@@ -14,6 +14,7 @@ mod scroll;
 mod settings;
 mod state;
 mod tray;
+mod win32;
 
 use tauri::{AppHandle, Manager, RunEvent, WebviewWindow};
 
@@ -78,6 +79,8 @@ fn main() {
             app.manage(AppState::new(settings, history));
 
             tray::build(&handle)?;
+            win32::hook::install(&handle);
+            win32::hook::set_enabled(handle.state::<AppState>().settings().intercept_win_shift_s);
             let errors = hotkeys::register_all(&handle);
             for e in &errors {
                 eprintln!("[snapr] {e}");

@@ -42,10 +42,19 @@ impl Default for Workflow {
     }
 }
 
+/// Aktuelle Version der Einstellungen (für Anpassungen beim Update)
+const SETTINGS_VERSION: u32 = 2;
+
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Settings {
+    /// 0 = Einstellungen von vor 1.1
+    #[serde(default)]
+    pub settings_version: u32,
     pub hotkey_region: String,
+    pub hotkey_window: String,
+    /// Win+Shift+S direkt abfangen (ohne Windows-Rückfrage)
+    pub intercept_win_shift_s: bool,
     pub hotkey_fullscreen: String,
     pub hotkey_last_region: String,
     pub copy_to_clipboard: bool,
@@ -59,6 +68,8 @@ pub struct Settings {
     pub detect_windows: bool,
     pub show_magnifier: bool,
     pub theme: String,
+    /// "iris" | "ocean" | "mint" | "amber" | "coral" | "graphite"
+    pub accent: String,
     pub autostart: bool,
     pub history_enabled: bool,
     pub history_limit: u32,
@@ -70,11 +81,14 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Self {
         Self {
+            settings_version: SETTINGS_VERSION,
             hotkey_region: "PrintScreen".into(),
+            hotkey_window: "Alt+PrintScreen".into(),
+            intercept_win_shift_s: true,
             hotkey_fullscreen: "Ctrl+PrintScreen".into(),
             hotkey_last_region: "Shift+PrintScreen".into(),
             copy_to_clipboard: true,
-            auto_save: false,
+            auto_save: true,
             save_dir: None,
             format: "png".into(),
             jpeg_quality: 90,
@@ -83,6 +97,7 @@ impl Default for Settings {
             detect_windows: true,
             show_magnifier: true,
             theme: "system".into(),
+            accent: "iris".into(),
             autostart: false,
             history_enabled: true,
             history_limit: 200,
@@ -119,7 +134,17 @@ fn file(app: &AppHandle) -> PathBuf {
 /// Lädt die Einstellungen. Der bool ist `true` beim allerersten Start.
 pub fn load(app: &AppHandle) -> (Settings, bool) {
     match std::fs::read_to_string(file(app)) {
-        Ok(text) => (serde_json::from_str(&text).unwrap_or_default(), false),
+        Ok(text) => {
+            let mut s: Settings = serde_json::from_str(&text).unwrap_or_default();
+            if s.settings_version < 2 {
+                // Ab 1.1: jeder Screenshot wird gespeichert und kopiert
+                s.auto_save = true;
+                s.copy_to_clipboard = true;
+                s.settings_version = SETTINGS_VERSION;
+                let _ = save(app, &s);
+            }
+            (s, false)
+        }
         Err(_) => (Settings::default(), true),
     }
 }
@@ -183,6 +208,7 @@ pub fn get_settings(app: AppHandle, state: State<'_, AppState>) -> SettingsView 
 pub async fn set_settings(app: AppHandle, settings: Settings) -> Result<Vec<String>, String> {
     save(&app, &settings)?;
     let autostart = settings.autostart;
+    crate::win32::hook::set_enabled(settings.intercept_win_shift_s);
     *app.state::<AppState>().settings.lock().unwrap() = settings;
     apply_autostart(&app, autostart);
     Ok(crate::hotkeys::register_all(&app))

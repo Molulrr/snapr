@@ -1,6 +1,6 @@
 [package]
 name = "snapr"
-version = "1.0.0"
+version = "1.1.0"
 description = "Schlanke, moderne Screenshot-App für Windows"
 edition = "2021"
 rust-version = "1.77"
@@ -34,7 +34,9 @@ windows = { version = "=0.58.0", features = [
   "Media_Ocr",
   "Storage_Streams",
   "Win32_Foundation",
+  "Win32_Graphics_Dwm",
   "Win32_System_Com",
+  "Win32_System_LibraryLoader",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_WindowsAndMessaging",
 ] }

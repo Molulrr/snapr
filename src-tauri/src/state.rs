@@ -22,13 +22,16 @@ pub struct Frame {
     pub rgba: Vec<u8>,
 }
 
-/// Fensterrechteck relativ zum jeweiligen Monitor (physische Pixel).
+/// Fenster relativ zum jeweiligen Monitor (physische Pixel), mit Titel und
+/// Unterbereichen (z. B. Inhaltsfläche ohne Titelleiste).
 #[derive(Clone, Serialize)]
 pub struct WinRect {
     pub x: i32,
     pub y: i32,
     pub w: u32,
     pub h: u32,
+    pub title: String,
+    pub children: Vec<crate::capture::Rect>,
 }
 
 /// Ein fertiger Screenshot.

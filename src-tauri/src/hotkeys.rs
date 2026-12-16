@@ -51,6 +51,11 @@ pub fn register_all(app: &AppHandle) -> Vec<String> {
             "Letzter Bereich".into(),
             Mode::LastRegion.into(),
         ),
+        (
+            s.hotkey_window.clone(),
+            "Aktives Fenster".into(),
+            Mode::Window.into(),
+        ),
     ];
     for wf in s.workflows.iter().filter(|w| w.enabled) {
         wanted.push((

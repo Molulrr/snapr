@@ -30,6 +30,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let region = item("region", "Bereich aufnehmen")?;
     let full = item("fullscreen", "Ganzen Bildschirm aufnehmen")?;
     let last = item("last", "Letzten Bereich wiederholen")?;
+    let window = item("window", "Aktives Fenster aufnehmen")?;
     let ocr = item("ocr", "Text erkennen …")?;
     let t3 = item("timer3", "In 3 Sekunden")?;
     let t5 = item("timer5", "In 5 Sekunden")?;
@@ -46,8 +47,8 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
     let menu = Menu::with_items(
         app,
         &[
-            &region, &full, &last, &ocr, &timer, &sep1, &history, &folder, &sep2, &settings, &sep3,
-            &quit,
+            &region, &window, &full, &last, &ocr, &timer, &sep1, &history, &folder, &sep2,
+            &settings, &sep3, &quit,
         ],
     )?;
 
@@ -59,6 +60,7 @@ pub fn build(app: &AppHandle) -> tauri::Result<()> {
             "region" => overlay::spawn(app, Mode::Region, MENU_DELAY),
             "fullscreen" => overlay::spawn(app, Mode::Fullscreen, MENU_DELAY),
             "last" => overlay::spawn(app, Mode::LastRegion, MENU_DELAY),
+            "window" => overlay::spawn(app, Mode::Window, MENU_DELAY),
             "ocr" => overlay::spawn(app, ocr_trigger(), MENU_DELAY),
             "timer3" => overlay::spawn(app, Mode::Region, 3_000),
             "timer5" => overlay::spawn(app, Mode::Region, 5_000),
