@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Snapr Overlay</title>
+    <link rel="stylesheet" href="shared/tokens.css" />
+    <link rel="stylesheet" href="overlay.css" />
+  </head>
+  <body>
+    <canvas id="bg"></canvas>
+    <canvas id="fx"></canvas>
+
+    <div id="badge" hidden></div>
+    <div id="workflow" hidden></div>
+    <div id="toolbar" hidden></div>
+    <div id="popover" hidden></div>
+
+    <div id="loupe" hidden>
+      <canvas width="121" height="121"></canvas>
+      <div class="info"><span class="swatch"></span><span class="hex"></span><span class="pos"></span></div>
+    </div>
+
+    <div id="hint">
+      <span><kbd>Ziehen</kbd> Bereich</span>
+      <span><kbd>Klick</kbd> Fenster</span>
+      <span><kbd>Enter</kbd> Kopieren</span>
+      <span><kbd>C</kbd> Farbe</span>
+      <span><kbd>Esc</kbd> Abbrechen</span>
+    </div>
+
+    <script type="module" src="overlay.js"></script>
+  </body>
+</html>

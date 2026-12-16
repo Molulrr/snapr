@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs>
+  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#5B8DFF"/><stop offset=".55" stop-color="#6D5BFF"/><stop offset="1" stop-color="#9B4DFF"/>
+  </linearGradient>
+  <linearGradient id="gb" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#6E9BFF"/><stop offset="1" stop-color="#A66BFF"/>
+  </linearGradient>
+  <linearGradient id="hl" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#23252C"/><stop offset="1" stop-color="#111216"/>
+  </linearGradient>
+</defs><rect x="56" y="56" width="912" height="912" rx="236" fill="url(#g)"/><rect x="56" y="56" width="912" height="912" rx="236" fill="url(#hl)"/><path d="M258 438V298Q258 258 298 258H438 M766 438V298Q766 258 726 258H586 M258 586V726Q258 766 298 766H438 M766 586V726Q766 766 726 766H586" fill="none" stroke="#fff" stroke-width="112" stroke-linecap="round" stroke-linejoin="round" /></svg>

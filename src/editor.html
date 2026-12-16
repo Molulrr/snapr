@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Snapr – Editor</title>
+    <link rel="stylesheet" href="shared/tokens.css" />
+    <link rel="stylesheet" href="editor.css" />
+  </head>
+  <body>
+    <header id="bar"></header>
+
+    <main id="stage">
+      <div id="wrap"><canvas id="view"></canvas></div>
+
+      <div id="cropbar" class="floating" hidden>
+        <span>Bereich ziehen oder Ecken verschieben</span>
+        <button class="btn ghost" data-crop="reset">Zurücksetzen</button>
+        <button class="btn" data-crop="cancel">Abbrechen</button>
+        <button class="btn primary" data-crop="apply">Übernehmen</button>
+      </div>
+
+      <div id="zoom" class="floating">
+        <button class="ibtn" data-zoom="out" title="Verkleinern (Strg −)"></button>
+        <button class="zlabel" data-zoom="fit" title="Einpassen (Strg 0)">100 %</button>
+        <button class="ibtn" data-zoom="in" title="Vergrößern (Strg +)"></button>
+      </div>
+    </main>
+
+    <aside id="panel" hidden>
+      <h2>Rahmen &amp; Hintergrund</h2>
+      <label class="line">
+        <span>Rahmen anzeigen</span>
+        <input type="checkbox" class="switch" data-frame="on" />
+      </label>
+      <div class="block">
+        <span class="label">Hintergrund</span>
+        <div id="backgrounds"></div>
+      </div>
+      <div class="block">
+        <span class="label">Abstand <output data-out="pad"></output></span>
+        <input type="range" min="0" max="160" step="4" data-frame="pad" />
+      </div>
+      <div class="block">
+        <span class="label">Ecken <output data-out="radius"></output></span>
+        <input type="range" min="0" max="40" step="1" data-frame="radius" />
+      </div>
+      <label class="line">
+        <span>Schatten</span>
+        <input type="checkbox" class="switch" data-frame="shadow" />
+      </label>
+      <p class="hint">Ideal für Portfolio, Social Media und Dokumentation. Wird beim Kopieren und Speichern mit exportiert.</p>
+    </aside>
+
+    <div id="popover" hidden></div>
+    <script type="module" src="editor.js"></script>
+  </body>
+</html>

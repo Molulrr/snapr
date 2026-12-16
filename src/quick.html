@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Snapr Vorschau</title>
+    <link rel="stylesheet" href="shared/tokens.css" />
+    <link rel="stylesheet" href="quick.css" />
+  </head>
+  <body>
+    <article id="card">
+      <div class="thumb" title="Klicken zum Anpinnen">
+        <canvas id="img"></canvas>
+        <button class="ibtn close" data-act="close" title="Schließen"></button>
+        <div class="progress"><i></i></div>
+      </div>
+      <footer>
+        <div class="meta">
+          <strong id="size"></strong>
+          <span id="status"></span>
+        </div>
+        <div class="actions">
+          <button class="ibtn" data-act="copy" title="Kopieren"></button>
+          <button class="ibtn" data-act="save" title="Speichern"></button>
+          <button class="ibtn" data-act="edit" title="Bearbeiten"></button>
+          <button class="ibtn" data-act="pin" title="Anpinnen"></button>
+          <button class="ibtn" data-act="reveal" title="Im Ordner zeigen"></button>
+        </div>
+      </footer>
+    </article>
+    <script type="module" src="quick.js"></script>
+  </body>
+</html>

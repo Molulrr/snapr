@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024"><defs>
+  <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#5B8DFF"/><stop offset=".55" stop-color="#6D5BFF"/><stop offset="1" stop-color="#9B4DFF"/>
+  </linearGradient>
+  <linearGradient id="gb" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#6E9BFF"/><stop offset="1" stop-color="#A66BFF"/>
+  </linearGradient>
+  <linearGradient id="hl" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/>
+  </linearGradient>
+  <linearGradient id="dark" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#23252C"/><stop offset="1" stop-color="#111216"/>
+  </linearGradient>
+</defs><rect x="56" y="56" width="912" height="912" rx="236" fill="url(#g)"/><rect x="56" y="56" width="912" height="912" rx="236" fill="url(#hl)"/><rect x="58" y="58" width="908" height="908" rx="234" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="4"/><path d="M288 438V346Q288 288 346 288H438 M736 438V346Q736 288 678 288H586 M288 586V678Q288 736 346 736H438 M736 586V678Q736 736 678 736H586" fill="none" stroke="#fff" stroke-width="72" stroke-linecap="round" stroke-linejoin="round" /><path d="M512 400 Q536.64 487.36 624 512 Q536.64 536.64 512 624 Q487.36 536.64 400 512 Q487.36 487.36 512 400Z" fill="#fff"/></svg>

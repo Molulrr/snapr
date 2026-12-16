@@ -1,0 +1,173 @@
+/* Design-Tokens: Farben, Radien, Schrift, Bewegung. Nur hier werden Farben definiert. */
+
+:root {
+  --font: "Segoe UI Variable Text", "Segoe UI", Inter, system-ui, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, sans-serif;
+  --mono: "Cascadia Mono", "Cascadia Code", Consolas, ui-monospace, monospace;
+
+  --accent: #4c82ff;
+  --accent-strong: #2f6bff;
+  --accent-text: #ffffff;
+  --accent-soft: rgba(76, 130, 255, 0.16);
+
+  --danger: #ff5a5f;
+  --success: #34c27a;
+
+  --r-xs: 6px;
+  --r-sm: 8px;
+  --r: 10px;
+  --r-lg: 14px;
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fast: 120ms;
+  --med: 180ms;
+
+  /* Dunkel (Standard) */
+  --bg: #111215;
+  --surface: #1a1b20;
+  --surface-2: #22242a;
+  --surface-3: #2b2e35;
+  --hover: rgba(255, 255, 255, 0.06);
+  --press: rgba(255, 255, 255, 0.1);
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+  --text: #f2f3f5;
+  --text-2: #a9adb7;
+  --text-3: #6f7480;
+  --glass: rgba(24, 25, 30, 0.86);
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.38), 0 2px 8px rgba(0, 0, 0, 0.24);
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f2f3f6;
+    --surface-3: #e7e9ee;
+    --hover: rgba(15, 20, 30, 0.05);
+    --press: rgba(15, 20, 30, 0.09);
+    --border: rgba(15, 20, 30, 0.08);
+    --border-strong: rgba(15, 20, 30, 0.14);
+    --text: #15171c;
+    --text-2: #5a606c;
+    --text-3: #8b909b;
+    --glass: rgba(255, 255, 255, 0.9);
+    --shadow: 0 10px 30px rgba(15, 20, 30, 0.16), 0 2px 8px rgba(15, 20, 30, 0.08);
+    color-scheme: light;
+  }
+}
+
+:root[data-theme="light"] {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-2: #f2f3f6;
+  --surface-3: #e7e9ee;
+  --hover: rgba(15, 20, 30, 0.05);
+  --press: rgba(15, 20, 30, 0.09);
+  --border: rgba(15, 20, 30, 0.08);
+  --border-strong: rgba(15, 20, 30, 0.14);
+  --text: #15171c;
+  --text-2: #5a606c;
+  --text-3: #8b909b;
+  --glass: rgba(255, 255, 255, 0.9);
+  --shadow: 0 10px 30px rgba(15, 20, 30, 0.16), 0 2px 8px rgba(15, 20, 30, 0.08);
+  color-scheme: light;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 13px;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+svg.i {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Icon-Button, überall gleich */
+.ibtn {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease),
+    transform var(--fast) var(--ease);
+}
+.ibtn:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+.ibtn:active {
+  background: var(--press);
+  transform: scale(0.96);
+}
+.ibtn.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.ibtn.primary {
+  background: var(--accent);
+  color: var(--accent-text);
+}
+.ibtn.primary:hover {
+  background: var(--accent-strong);
+}
+.ibtn:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  transform: translate(-50%, 8px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(16px) saturate(1.4);
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--med) var(--ease), transform var(--med) var(--ease);
+  z-index: 100;
+}
+.toast.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}

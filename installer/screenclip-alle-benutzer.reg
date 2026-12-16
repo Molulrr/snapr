@@ -1,0 +1,22 @@
+Windows Registry Editor Version 5.00
+
+; Nur nötig, falls "Win+Shift+S übernehmen" in den Snapr-Einstellungen nicht reicht.
+; Registriert Snapr für ALLE Benutzer (wie Flameshot). Braucht Admin-Rechte.
+; WICHTIG: Den Pfad ganz unten auf deine Snapr.exe anpassen (DEIN_NAME ersetzen).
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Snapr\Capabilities]
+"ApplicationName"="Snapr"
+"ApplicationDescription"="Schlanke Screenshot-App"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Snapr\Capabilities\URLAssociations]
+"ms-screenclip"="Snapr.ScreenClip"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\RegisteredApplications]
+"Snapr"="SOFTWARE\\Snapr\\Capabilities"
+
+[HKEY_CLASSES_ROOT\Snapr.ScreenClip]
+@="Snapr - Bildschirmausschnitt"
+"URL Protocol"=""
+
+[HKEY_CLASSES_ROOT\Snapr.ScreenClip\shell\open\command]
+@="\"C:\\Users\\DEIN_NAME\\AppData\\Local\\Snapr\\Snapr.exe\" --screenclip \"%1\""

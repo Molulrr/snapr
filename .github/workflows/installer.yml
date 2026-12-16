@@ -1,0 +1,54 @@
+# Baut den Windows-Installer in der Cloud (GitHub Actions).
+# - bei jedem Push auf main (Code-Änderungen): bauen und als "Artifact" ablegen
+# - manuell: Actions > "Installer bauen" > Run workflow
+# - bei einem Tag wie v1.0.0: zusätzlich als Release veröffentlichen
+
+name: Installer bauen
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['docs/**', 'branding/**', '**.md']
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Tauri-CLI installieren
+        run: cargo install tauri-cli --version "^2" --locked
+
+      - name: Installer bauen
+        run: cargo tauri build --bundles nsis
+
+      - name: Installer hochladen
+        uses: actions/upload-artifact@v4
+        with:
+          name: Snapr-Installer
+          path: src-tauri/target/release/bundle/nsis/*-setup.exe
+
+      - name: Release veröffentlichen
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Snapr ${{ github.ref_name }}
+          body: |
+            **Download:** `Snapr_…_x64-setup.exe` unten unter *Assets* herunterladen und ausführen.
+
+            Installiert nur für den aktuellen Benutzer, ohne Admin-Rechte. Der Installer ist nicht signiert –
+            Windows SmartScreen fragt beim ersten Start nach („Weitere Informationen“ → „Trotzdem ausführen“).
+
+            Alle Funktionen: https://molulrr.github.io/snapr/
+          files: src-tauri/target/release/bundle/nsis/*-setup.exe

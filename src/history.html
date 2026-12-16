@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Snapr – Verlauf</title>
+    <link rel="stylesheet" href="shared/tokens.css" />
+    <link rel="stylesheet" href="history.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Verlauf</h1>
+      <label class="search">
+        <i data-icon="search"></i>
+        <input id="q" type="search" placeholder="Suchen – auch nach Text im Bild" autocomplete="off" spellcheck="false" />
+      </label>
+      <div class="seg" id="filter">
+        <button data-f="all" class="on">Alle</button>
+        <button data-f="fav">Favoriten</button>
+      </div>
+      <span id="count"></span>
+      <button class="btn ghost" id="clear">Leeren</button>
+    </header>
+
+    <main>
+      <div id="grid"></div>
+      <div id="empty" hidden>
+        <i data-icon="history"></i>
+        <strong>Noch keine Screenshots</strong>
+        <span>Drücke <kbd>Druck</kbd> oder klicke aufs Tray-Icon – jede Aufnahme landet hier.</span>
+      </div>
+    </main>
+
+    <dialog id="confirm">
+      <form method="dialog">
+        <strong>Verlauf leeren?</strong>
+        <p>Alle Screenshots im Verlauf werden gelöscht. Gespeicherte Dateien im Speicherordner bleiben erhalten.</p>
+        <label class="check"><input type="checkbox" id="keepFav" checked /> Favoriten behalten</label>
+        <div class="row">
+          <button class="btn" value="cancel">Abbrechen</button>
+          <button class="btn danger" value="ok">Leeren</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="history.js"></script>
+  </body>
+</html>

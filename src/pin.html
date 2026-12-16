@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <title>Snapr Pin</title>
+    <link rel="stylesheet" href="shared/tokens.css" />
+    <link rel="stylesheet" href="pin.css" />
+  </head>
+  <body>
+    <canvas id="img"></canvas>
+    <div id="zoom" hidden></div>
+    <menu id="menu" hidden>
+      <button data-act="copy">Kopieren <kbd>Strg+C</kbd></button>
+      <button data-act="save">Speichern <kbd>Strg+S</kbd></button>
+      <button data-act="edit">Bearbeiten <kbd>E</kbd></button>
+      <button data-act="reset">Originalgröße <kbd>0</kbd></button>
+      <hr />
+      <button data-act="close">Schließen <kbd>Esc</kbd></button>
+    </menu>
+    <script type="module" src="pin.js"></script>
+  </body>
+</html>
