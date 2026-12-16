@@ -1,6 +1,6 @@
 // Verlauf: alle Screenshots mit Suche (inkl. erkanntem Text), Favoriten und Aktionen.
 
-import { invoke, listen, applyTheme, toast } from './shared/tauri.js';
+import { invoke, listen, applyTheme, toast, tooltips } from './shared/tauri.js';
 import { icon } from './shared/icons.js';
 
 const $ = (s) => document.querySelector(s);
@@ -37,12 +37,12 @@ function render() {
         <div class="thumb">
           <img alt="" />
           <div class="actions">
-            <button class="ibtn" data-act="copy" title="Bild kopieren">${icon('copy')}</button>
-            ${it.text ? `<button class="ibtn" data-act="text" title="Erkannten Text kopieren">${icon('ocr')}</button>` : ''}
-            <button class="ibtn" data-act="edit" title="Bearbeiten">${icon('edit')}</button>
-            <button class="ibtn" data-act="pin" title="Anpinnen">${icon('pin')}</button>
-            <button class="ibtn" data-act="reveal" title="${it.path ? 'Im Ordner zeigen' : 'Speichern & im Ordner zeigen'}">${icon('folder')}</button>
-            <button class="ibtn del" data-act="delete" title="Löschen">${icon('trash')}</button>
+            <button class="ibtn" data-act="copy" data-tip="Bild kopieren">${icon('copy')}</button>
+            ${it.text ? `<button class="ibtn" data-act="text" data-tip="Erkannten Text kopieren">${icon('ocr')}</button>` : ''}
+            <button class="ibtn" data-act="edit" data-tip="Bearbeiten">${icon('edit')}</button>
+            <button class="ibtn" data-act="pin" data-tip="Anpinnen">${icon('pin')}</button>
+            <button class="ibtn" data-act="reveal" data-tip="${it.path ? 'Im Ordner zeigen' : 'Speichern & im Ordner zeigen'}">${icon('folder')}</button>
+            <button class="ibtn del" data-act="delete" data-tip="Löschen">${icon('trash')}</button>
           </div>
         </div>
         <div class="meta">
@@ -50,7 +50,7 @@ function render() {
             <strong>${when(it.created)}</strong>
             <span title="${escapeHtml(it.text)}">${it.width} × ${it.height}${it.text ? ' · ' + escapeHtml(it.text.replace(/\s+/g, ' ').slice(0, 60)) : ''}</span>
           </div>
-          <button class="ibtn star ${it.favorite ? 'on' : ''}" data-act="fav" title="Favorit">${icon('star')}</button>
+          <button class="ibtn star ${it.favorite ? 'on' : ''}" data-act="fav" data-tip="Favorit">${icon('star')}</button>
         </div>
       </article>`
     )
@@ -183,12 +183,13 @@ const escapeHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '
 (async () => {
   try {
     const cfg = await invoke('get_settings');
-    applyTheme(cfg.settings.theme);
+    applyTheme(cfg.settings.theme, cfg.settings.accent);
   } catch {
     /* Standard */
   }
   await load();
   listen('history:changed', () => load());
+  tooltips(document);
   await invoke('window_ready');
   q.focus();
 })();

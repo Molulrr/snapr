@@ -8,22 +8,23 @@
   </head>
   <body>
     <article id="card">
-      <div class="thumb" title="Klicken zum Anpinnen">
+      <div class="thumb" data-tip="Klicken zum Anpinnen">
         <canvas id="img"></canvas>
-        <button class="ibtn close" data-act="close" title="Schließen"></button>
+        <button class="ibtn close" data-act="close" data-tip="Schließen" data-key="Esc"></button>
+        <span class="size" id="size"></span>
         <div class="progress"><i></i></div>
       </div>
       <footer>
         <div class="meta">
-          <strong id="size"></strong>
-          <span id="status"></span>
+          <div class="state" id="state"></div>
+          <button class="file" id="file" data-act="reveal" data-tip="Im Ordner zeigen"></button>
         </div>
         <div class="actions">
-          <button class="ibtn" data-act="copy" title="Kopieren"></button>
-          <button class="ibtn" data-act="save" title="Speichern"></button>
-          <button class="ibtn" data-act="edit" title="Bearbeiten"></button>
-          <button class="ibtn" data-act="pin" title="Anpinnen"></button>
-          <button class="ibtn" data-act="reveal" title="Im Ordner zeigen"></button>
+          <button class="ibtn" data-act="copy" data-tip="Kopieren"></button>
+          <button class="ibtn" data-act="save" data-tip="Speichern"></button>
+          <button class="ibtn" data-act="edit" data-tip="Bearbeiten"></button>
+          <button class="ibtn" data-act="pin" data-tip="Anpinnen"></button>
+          <button class="ibtn" data-act="reveal" data-tip="Im Ordner zeigen"></button>
         </div>
       </footer>
     </article>

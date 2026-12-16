@@ -58,6 +58,7 @@ struct QuickInfo {
     note: Option<String>,
     seconds: u32,
     theme: String,
+    accent: String,
 }
 
 pub fn deliver(app: &AppHandle, mut shot: Shot, how: Delivery) {
@@ -90,6 +91,10 @@ pub fn deliver(app: &AppHandle, mut shot: Shot, how: Delivery) {
             ocr = wf.ocr;
         }
     }
+    // "Immer speichern" und "immer kopieren" gelten für jede Aufnahme.
+    // Bei Texterkennung landet der Text in der Zwischenablage, nicht das Bild.
+    save |= s.auto_save;
+    copy |= s.copy_to_clipboard && !ocr;
 
     let mut copied = copy && copy_image(&shot).is_ok();
     let mut note = None;
@@ -139,6 +144,7 @@ pub fn deliver(app: &AppHandle, mut shot: Shot, how: Delivery) {
         note,
         seconds: s.quick_card_seconds.clamp(2, 30),
         theme: s.theme.clone(),
+        accent: s.accent.clone(),
     };
     let (sx, sy) = (shot.screen_x, shot.screen_y);
     *state.last.lock().unwrap() = Some(shot);

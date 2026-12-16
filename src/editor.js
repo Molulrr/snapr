@@ -1,7 +1,7 @@
 // Editor: Screenshot nachträglich bearbeiten – Zeichnen, Zuschneiden, Schwärzen,
 // Rahmen & Hintergrund – und exportieren. Formen liegen in Bild-Pixeln vor.
 
-import { invoke, applyTheme, toImageData, toast } from './shared/tauri.js';
+import { invoke, applyTheme, toImageData, toast, tooltips } from './shared/tauri.js';
 import { icon } from './shared/icons.js';
 import * as A from './shared/annotate.js';
 
@@ -72,7 +72,7 @@ async function init() {
   buildPanel();
   try {
     const cfg = await invoke('get_settings');
-    applyTheme(cfg.settings.theme);
+    applyTheme(cfg.settings.theme, cfg.settings.accent);
   } catch {
     /* Standard */
   }
@@ -271,23 +271,23 @@ window.addEventListener('resize', () => E.zoom === 'fit' && applyZoom());
 // ---------------------------------------------------------------- Werkzeugleiste
 
 function buildBar() {
-  const tools = TOOLS.map(([id, label, key]) => `<button class="ibtn" data-tool="${id}" title="${label} (${key})">${icon(id)}</button>`).join('');
+  const tools = TOOLS.map(([id, label, key]) => `<button class="ibtn" data-tool="${id}" data-tip="${label}" data-key="${key}">${icon(id)}</button>`).join('');
   bar.innerHTML = `
     ${tools}
     <span class="sep"></span>
-    <button class="ibtn" data-act="style" title="Farbe & Stärke (1–8)"><span class="dot"></span></button>
+    <button class="ibtn" data-act="style" data-tip="Farbe & Stärke" data-key="1–8"><span class="dot"></span></button>
     <span class="sep"></span>
-    <button class="ibtn" data-act="undo" title="Rückgängig (Strg+Z)">${icon('undo')}</button>
-    <button class="ibtn" data-act="redo" title="Wiederholen (Strg+Y)">${icon('redo')}</button>
-    <button class="ibtn" data-act="redact" title="Sensible Daten schwärzen (X)">${icon('shield')}</button>
+    <button class="ibtn" data-act="undo" data-tip="Rückgängig" data-key="Strg Z">${icon('undo')}</button>
+    <button class="ibtn" data-act="redo" data-tip="Wiederholen" data-key="Strg Y">${icon('redo')}</button>
+    <button class="ibtn" data-act="redact" data-tip="Sensible Daten schwärzen" data-key="X">${icon('shield')}</button>
     <div class="spacer"></div>
-    <button class="ibtn" data-act="frame" title="Rahmen & Hintergrund (F)">${icon('frame')}</button>
-    <button class="ibtn" data-act="ocr" title="Text erkennen & kopieren (O)">${icon('ocr')}</button>
-    <button class="ibtn" data-act="pin" title="Anpinnen">${icon('pin')}</button>
+    <button class="ibtn" data-act="frame" data-tip="Rahmen & Hintergrund" data-key="F">${icon('frame')}</button>
+    <button class="ibtn" data-act="ocr" data-tip="Text erkennen & kopieren" data-key="O">${icon('ocr')}</button>
+    <button class="ibtn" data-act="pin" data-tip="Anpinnen">${icon('pin')}</button>
     <span class="sep"></span>
-    <button class="ibtn" data-act="saveAs" title="Speichern unter … (Strg+Shift+S)">${icon('saveas')}</button>
-    <button class="ibtn" data-act="save" title="Speichern (Strg+S)">${icon('save')}</button>
-    <button class="ibtn primary text" data-act="copy" title="Kopieren (Strg+C)">${icon('copy')}<span>Kopieren</span></button>`;
+    <button class="ibtn" data-act="saveAs" data-tip="Speichern unter …" data-key="Strg Shift S">${icon('saveas')}</button>
+    <button class="ibtn" data-act="save" data-tip="Speichern" data-key="Strg S">${icon('save')}</button>
+    <button class="ibtn primary text" data-act="copy" data-tip="Kopieren" data-key="Strg C">${icon('copy')}<span>Kopieren</span></button>`;
 
   popover.innerHTML =
     A.COLORS.map((c, i) => `<button class="c" data-color="${c}" style="background:${c}" title="Farbe ${i + 1}"></button>`).join('') +
@@ -683,4 +683,5 @@ function saveJson(key, value) {
   }
 }
 
+tooltips(document);
 init().catch((err) => toast(String(err), 4000));

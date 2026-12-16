@@ -211,7 +211,11 @@ main {
   height: 30px;
 }
 .star.on {
+  background: transparent;
   color: #ffb020;
+}
+.star.on::after {
+  display: none;
 }
 .star.on svg {
   fill: currentColor;

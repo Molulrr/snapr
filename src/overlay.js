@@ -1,7 +1,7 @@
 // Capture-Overlay: Auswahl, Lupe, Fenster-Erkennung und Annotation auf dem
 // eingefrorenen Bildschirm. Alle Koordinaten im Zustand sind Bild-Pixel (physisch).
 
-import { invoke, listen, windowLabel, applyTheme, toImageData, toast } from './shared/tauri.js';
+import { invoke, listen, windowLabel, applyTheme, toImageData, toast, tooltips } from './shared/tauri.js';
 import { icon } from './shared/icons.js';
 import * as A from './shared/annotate.js';
 
@@ -20,7 +20,7 @@ const TOOLS = [
   ['counter', 'Nummer', 'N'],
 ];
 const CURSORS = { n: 'ns-resize', s: 'ns-resize', e: 'ew-resize', w: 'ew-resize', ne: 'nesw-resize', sw: 'nesw-resize', nw: 'nwse-resize', se: 'nwse-resize' };
-const DIM = 'rgba(6, 8, 12, 0.52)';
+const DIM = 'rgba(0, 0, 0, 0.5)';
 
 const $ = (s) => document.querySelector(s);
 const bg = $('#bg');
@@ -28,7 +28,7 @@ const fx = $('#fx');
 const bctx = bg.getContext('2d', { willReadFrequently: true });
 const ctx = fx.getContext('2d');
 const toolbar = $('#toolbar');
-const badge = $('#badge');
+const chip = $('#chip');
 const popover = $('#popover');
 const loupe = $('#loupe');
 const lcan = loupe.querySelector('canvas');
@@ -41,7 +41,7 @@ const tctx = tiny.getContext('2d', { willReadFrequently: true });
 
 const prefs = loadPrefs();
 let S = blank();
-let accent = '#4c82ff';
+let accent = '#6e5bff';
 
 function blank() {
   return {
@@ -64,6 +64,11 @@ function blank() {
     editing: null,
     mouse: null,
     workflow: null,
+    autoSave: true,
+    // Fenster-Erkennung: Ebenen unter dem Mauszeiger (außen -> innen)
+    stack: [],
+    depth: 0,
+    stackKey: '',
   };
 }
 
@@ -77,10 +82,17 @@ async function open(p) {
   S.detect = p.detectWindows;
   S.magnifier = p.showMagnifier;
   S.workflow = p.workflow || null;
-  applyTheme(p.theme);
+  S.autoSave = p.autoSave !== false;
+  applyTheme(p.theme, p.accent);
   wfPill.hidden = !S.workflow;
-  wfPill.textContent = S.workflow ? `Workflow: ${S.workflow}` : '';
-  toolbar.querySelector('[data-act="copy"] span').textContent = S.workflow ? 'Fertig' : 'Kopieren';
+  wfPill.innerHTML = S.workflow ? `${icon('zap')}<span></span>` : '';
+  if (S.workflow) wfPill.querySelector('span').textContent = S.workflow;
+  toolbar.querySelector('[data-act="copy"] span').textContent = S.workflow
+    ? 'Fertig'
+    : S.autoSave
+      ? 'Kopieren & speichern'
+      : 'Kopieren';
+  toolbar.querySelector('[data-act="save"]').hidden = S.autoSave && !S.workflow;
   accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || accent;
 
   const img = toImageData(await invoke('get_frame', { index: MONITOR }));
@@ -90,6 +102,14 @@ async function open(p) {
   bctx.putImageData(img, 0, 0);
   S.windows = S.detect ? await invoke('get_windows', { index: MONITOR }) : [];
   S.ready = true;
+  if (p.cursor) {
+    // Fenster unter dem Mauszeiger sofort markieren, noch bevor sich die Maus bewegt
+    const [x, y] = p.cursor;
+    const k = fx.clientWidth / S.W || 1;
+    S.mouse = { p: { x, y }, cx: x * k, cy: y * k };
+    updateHover(S.mouse.p);
+    updateLoupe();
+  } else updateHover(null);
   paint();
   await invoke('overlay_ready', { session: p.session });
   flashHint();
@@ -99,7 +119,7 @@ function reset() {
   if (S.editing) S.editing.el.remove();
   S = blank();
   bg.width = bg.height = fx.width = fx.height = 1;
-  toolbar.hidden = badge.hidden = popover.hidden = loupe.hidden = wfPill.hidden = true;
+  toolbar.hidden = chip.hidden = popover.hidden = loupe.hidden = wfPill.hidden = true;
   hint.classList.remove('show');
   document.body.classList.remove('closing');
   fx.style.cursor = 'crosshair';
@@ -110,7 +130,8 @@ const cancel = () => invoke('overlay_cancel');
 async function finish(action) {
   if (!S.ready || S.busy) return;
   if (S.editing) closeText(true);
-  const sel = S.sel || S.hover || { x: 0, y: 0, w: S.W, h: S.H };
+  const h0 = S.hover || { x: 0, y: 0, w: S.W, h: S.H };
+  const sel = S.sel || { x: h0.x, y: h0.y, w: h0.w, h: h0.h };
   S.busy = true;
 
   const { x, y, w, h } = sel;
@@ -169,24 +190,19 @@ function paint() {
   frameReq = 0;
   if (!S.ready) return;
   const { W, H, sel } = S;
-  const lw = Math.max(1, Math.round(S.scale));
+  const u = Math.max(1, Math.round(S.scale)); // 1 CSS-Pixel in Bildpixeln
   ctx.clearRect(0, 0, W, H);
   ctx.fillStyle = DIM;
 
   if (!sel) {
+    const r = S.hover;
     ctx.fillRect(0, 0, W, H);
-    if (S.hover) {
-      const r = S.hover;
+    if (r) {
       ctx.clearRect(r.x, r.y, r.w, r.h);
-      ctx.save();
-      ctx.globalAlpha = 0.12;
-      ctx.fillStyle = accent;
-      ctx.fillRect(r.x, r.y, r.w, r.h);
-      ctx.restore();
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = lw * 2;
-      ctx.strokeRect(r.x + lw, r.y + lw, r.w - lw * 2, r.h - lw * 2);
+      outline(r, u, 0.55);
+      brackets(r, u);
     }
+    guides(u);
   } else {
     ctx.fillRect(0, 0, W, sel.y);
     ctx.fillRect(0, sel.y, sel.x, sel.h);
@@ -201,12 +217,85 @@ function paint() {
     if (S.current) A.drawShape(ctx, S.current, bg);
     ctx.restore();
 
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = lw;
-    ctx.strokeRect(sel.x - lw / 2, sel.y - lw / 2, sel.w + lw, sel.h + lw);
-    if (showHandles()) drawHandles(sel, lw);
+    outline(sel, u, 0.9);
+    brackets(sel, u);
+    if (showHandles()) drawHandles(sel, u);
   }
   placeUi();
+}
+
+// Feine Kontur um einen Bereich
+function outline(r, u, alpha) {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = u;
+  ctx.strokeRect(r.x + u / 2, r.y + u / 2, r.w - u, r.h - u);
+  ctx.restore();
+}
+
+// Sucher-Ecken: das Erkennungszeichen von Snapr. Sie sitzen knapp außerhalb des
+// Bereichs (am Bildschirmrand innen), damit sie auf jedem Inhalt sichtbar bleiben.
+function brackets(r, u) {
+  const t = 3 * u;
+  const len = Math.min(24 * u, r.w / 3, r.h / 3);
+  if (len < 4 * u) return;
+  const o = t / 2 + u;
+  const x0 = r.x - o >= t / 2 ? r.x - o : r.x + t / 2;
+  const y0 = r.y - o >= t / 2 ? r.y - o : r.y + t / 2;
+  const x1 = r.x + r.w + o <= S.W - t / 2 ? r.x + r.w + o : r.x + r.w - t / 2;
+  const y1 = r.y + r.h + o <= S.H - t / 2 ? r.y + r.h + o : r.y + r.h - t / 2;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const path = () => {
+    ctx.beginPath();
+    for (const [x, y, dx, dy] of [
+      [x0, y0, 1, 1],
+      [x1, y0, -1, 1],
+      [x0, y1, 1, -1],
+      [x1, y1, -1, -1],
+    ]) {
+      ctx.moveTo(x + dx * len, y);
+      ctx.lineTo(x, y);
+      ctx.lineTo(x, y + dy * len);
+    }
+  };
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.lineWidth = t + 2 * u;
+  path();
+  ctx.stroke();
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = t;
+  path();
+  ctx.stroke();
+  ctx.restore();
+}
+
+// Fadenkreuz-Hilfslinien über den ganzen Bildschirm
+function guides(u) {
+  const m = S.mouse;
+  if (!m || (S.drag && S.drag.kind !== 'new')) return;
+  const x = Math.round(m.p.x) + u / 2;
+  const y = Math.round(m.p.y) + u / 2;
+  ctx.save();
+  ctx.lineWidth = u;
+  ctx.setLineDash([4 * u, 4 * u]);
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.35)';
+  ctx.beginPath();
+  ctx.moveTo(x + u, 0);
+  ctx.lineTo(x + u, S.H);
+  ctx.moveTo(0, y + u);
+  ctx.lineTo(S.W, y + u);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.beginPath();
+  ctx.moveTo(x, 0);
+  ctx.lineTo(x, S.H);
+  ctx.moveTo(0, y);
+  ctx.lineTo(S.W, y);
+  ctx.stroke();
+  ctx.restore();
 }
 
 const showHandles = () => S.sel && S.tool === 'select' && (!S.drag || S.drag.kind !== 'new');
@@ -221,17 +310,27 @@ function handlePoints(r) {
   };
 }
 
-function drawHandles(r, lw) {
-  const rad = 4.5 * S.scale;
+// Griffe an den Seitenmitten (die Ecken sind schon die Sucher-Ecken)
+function drawHandles(r, u) {
+  const p = handlePoints(r);
+  ctx.save();
   ctx.fillStyle = '#fff';
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 1.5 * lw;
-  for (const [x, y] of Object.values(handlePoints(r))) {
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.3)';
+  ctx.lineWidth = u;
+  const pill = (x, y, horizontal) => {
+    const w = (horizontal ? 18 : 5) * u;
+    const h = (horizontal ? 5 : 18) * u;
+    if ((horizontal && r.w < 60 * u) || (!horizontal && r.h < 60 * u)) return;
     ctx.beginPath();
-    ctx.arc(x, y, rad, 0, Math.PI * 2);
+    ctx.roundRect(x - w / 2, y - h / 2, w, h, 2.5 * u);
     ctx.fill();
     ctx.stroke();
-  }
+  };
+  pill(...p.n, true);
+  pill(...p.s, true);
+  pill(...p.w, false);
+  pill(...p.e, false);
+  ctx.restore();
 }
 
 // ---------------------------------------------------------------- UI um die Auswahl
@@ -241,18 +340,13 @@ const css = (v) => (v * fx.clientWidth) / S.W;
 function placeUi() {
   const sel = S.sel;
   const dragging = S.drag && S.drag.kind !== 'draw';
+  const target = sel || S.hover;
+  if (!target || (S.drag && S.drag.kind === 'draw')) chip.hidden = true;
+  else showChip(target, !sel);
   if (!sel) {
-    toolbar.hidden = badge.hidden = popover.hidden = true;
+    toolbar.hidden = popover.hidden = true;
     return;
   }
-  badge.hidden = false;
-  badge.textContent = `${sel.w} × ${sel.h}`;
-  const bx = css(sel.x);
-  let by = css(sel.y) - 28;
-  if (by < 6) by = css(sel.y) + 6;
-  badge.style.left = `${Math.max(6, bx)}px`;
-  badge.style.top = `${by}px`;
-
   toolbar.hidden = !!dragging;
   if (dragging) {
     popover.hidden = true;
@@ -282,26 +376,55 @@ function placeUi() {
   }
 }
 
+function showChip(r, hovering) {
+  chip.hidden = false;
+  const title = hovering ? r.title || '' : '';
+  chip.querySelector('.title').textContent = title;
+  chip.querySelector('.title').hidden = !title;
+  chip.querySelector('.size').textContent = `${r.w} × ${r.h}`;
+  const depth = chip.querySelector('.depth');
+  if (hovering && S.stack.length > 1) {
+    depth.hidden = false;
+    depth.innerHTML = S.stack.map((_, i) => `<i class="${i === S.depth ? 'on' : ''}"></i>`).join('');
+  } else depth.hidden = true;
+
+  const cw = chip.offsetWidth;
+  const ch = chip.offsetHeight;
+  let left = css(r.x);
+  let top = css(r.y) - ch - 8;
+  if (top < 8) top = css(r.y) + 10; // kein Platz oben: innen anzeigen
+  if (left < 8) left = 8;
+  if (r.w === S.W && r.h === S.H) {
+    left = 12;
+    top = 12;
+  }
+  chip.style.left = `${Math.min(left, window.innerWidth - cw - 8)}px`;
+  chip.style.top = `${top}px`;
+}
+
 function buildToolbar() {
+  const btn = (act, tip, key, ico) =>
+    `<button class="ibtn" data-act="${act}" data-tip="${tip}"${key ? ` data-key="${key}"` : ''}>${icon(ico || act)}</button>`;
   const tools = TOOLS.map(
-    ([id, label, key]) => `<button class="ibtn" data-tool="${id}" title="${label} (${key})">${icon(id)}</button>`
+    ([id, label, key]) => `<button class="ibtn" data-tool="${id}" data-tip="${label}" data-key="${key}">${icon(id)}</button>`
   ).join('');
   toolbar.innerHTML = `
-    ${tools}
-    <span class="sep"></span>
-    <button class="ibtn" data-act="style" title="Farbe & Stärke (1–8)"><span class="dot"></span></button>
-    <span class="sep"></span>
-    <button class="ibtn" data-act="undo" title="Rückgängig (Strg+Z)">${icon('undo')}</button>
-    <button class="ibtn" data-act="redo" title="Wiederholen (Strg+Y)">${icon('redo')}</button>
-    <button class="ibtn" data-act="redact" title="Sensible Daten schwärzen (X)">${icon('shield')}</button>
-    <span class="sep"></span>
-    <button class="ibtn" data-act="close" title="Abbrechen (Esc)">${icon('close')}</button>
-    <button class="ibtn" data-act="scroll" title="Scroll-Aufnahme: scrollt automatisch, Maus bewegen stoppt">${icon('scroll')}</button>
-    <button class="ibtn" data-act="ocr" title="Text erkennen & kopieren (O)">${icon('ocr')}</button>
-    <button class="ibtn" data-act="edit" title="Im Editor öffnen (Strg+E)">${icon('edit')}</button>
-    <button class="ibtn" data-act="pin" title="Anpinnen (Strg+T)">${icon('pin')}</button>
-    <button class="ibtn" data-act="save" title="Speichern (Strg+S)">${icon('save')}</button>
-    <button class="ibtn primary" data-act="copy" title="Kopieren (Enter)">${icon('check')}<span>Kopieren</span></button>`;
+    <div class="grp">${tools}</div>
+    <div class="grp">
+      <button class="ibtn" data-act="style" data-tip="Farbe und Stärke" data-key="1–8"><span class="dot"></span></button>
+      ${btn('undo', 'Rückgängig', 'Strg Z')}
+      ${btn('redo', 'Wiederholen', 'Strg Y')}
+      ${btn('redact', 'Sensible Daten verpixeln', 'X', 'shield')}
+    </div>
+    <div class="grp">
+      ${btn('scroll', 'Scroll-Aufnahme')}
+      ${btn('ocr', 'Text erkennen', 'O')}
+      ${btn('edit', 'Im Editor öffnen', 'Strg E')}
+      ${btn('pin', 'Anpinnen', 'Strg T')}
+      ${btn('save', 'Speichern', 'Strg S')}
+      ${btn('close', 'Abbrechen', 'Esc')}
+    </div>
+    <button class="go" data-act="copy" data-tip="Fertig" data-key="Enter">${icon('check')}<span>Kopieren</span></button>`;
 
   popover.innerHTML =
     A.COLORS.map((c, i) => `<button class="c" data-color="${c}" style="background:${c}" title="Farbe ${i + 1}"></button>`).join('') +
@@ -449,6 +572,44 @@ const inside = (r, p) => p.x >= r.x && p.y >= r.y && p.x <= r.x + r.w && p.y <= 
 const clampTo = (r, p) => ({ x: clamp(p.x, r.x, r.x + r.w), y: clamp(p.y, r.y, r.y + r.h) });
 const windowAt = (p) => S.windows.find((w) => p.x >= w.x && p.y >= w.y && p.x < w.x + w.w && p.y < w.y + w.h) || null;
 
+// Ebenen unter dem Punkt: ganzer Bildschirm -> Fenster -> Bereiche im Fenster
+function stackAt(p) {
+  const screen = { x: 0, y: 0, w: S.W, h: S.H, title: 'Ganzer Bildschirm' };
+  if (!p || !S.detect) return { list: [screen], key: 'screen', start: 0 };
+  const win = windowAt(p);
+  if (!win) return { list: [screen], key: 'screen', start: 0 };
+  const list = [screen];
+  const covers = win.w >= S.W - 2 && win.h >= S.H - 2;
+  if (!covers) list.push(win);
+  const inner = (win.children || [])
+    .filter((c) => inside(c, p))
+    .sort((a, b) => b.w * b.h - a.w * a.h)
+    .map((c) => ({ ...c, title: win.title }));
+  for (const c of inner) {
+    const prev = list[list.length - 1];
+    if (c.w * c.h < prev.w * prev.h * 0.97) list.push(c);
+  }
+  return { list, key: `${win.x},${win.y},${win.w},${win.h}`, start: covers ? 0 : 1 };
+}
+
+function updateHover(p) {
+  const { list, key, start } = stackAt(p);
+  if (key !== S.stackKey) {
+    S.stackKey = key;
+    S.depth = start;
+  }
+  S.stack = list;
+  S.depth = clamp(S.depth, 0, list.length - 1);
+  S.hover = list[S.depth];
+}
+
+function stepDepth(dir) {
+  if (S.sel || S.stack.length < 2) return;
+  S.depth = clamp(S.depth + dir, 0, S.stack.length - 1);
+  S.hover = S.stack[S.depth];
+  render();
+}
+
 function rectFrom(a, b) {
   const x = Math.min(a.x, b.x);
   const y = Math.min(a.y, b.y);
@@ -496,6 +657,7 @@ fx.addEventListener('pointerdown', (e) => {
     if (S.sel && S.shapes.length === 0) {
       S.sel = null;
       S.tool = 'select';
+      updateHover(p);
       syncToolbar();
       return render();
     }
@@ -516,6 +678,7 @@ fx.addEventListener('pointerdown', (e) => {
     else if (inside(sel, p)) S.drag = { kind: 'move', orig: { ...sel }, start: p };
     else if (S.shapes.length === 0) {
       S.sel = null;
+      updateHover(p);
       S.drag = { kind: 'new', start: p, moved: false };
     }
     return render();
@@ -534,12 +697,9 @@ fx.addEventListener('pointermove', (e) => {
   S.mouse = { p, cx: e.clientX, cy: e.clientY };
   const d = S.drag;
   if (!d) {
-    if (!S.sel && S.detect) {
-      const w = windowAt(p);
-      if (w !== S.hover) {
-        S.hover = w;
-        render();
-      }
+    if (!S.sel) {
+      updateHover(p);
+      render();
     }
     setCursor(p);
     updateLoupe();
@@ -573,8 +733,9 @@ fx.addEventListener('pointerup', (e) => {
   if (!d) return;
   if (d.kind === 'new') {
     if (!d.moved) {
-      const w = S.detect ? windowAt(pt(e)) : null;
-      S.sel = w ? { ...w } : { x: 0, y: 0, w: S.W, h: S.H };
+      // Klick ohne Ziehen: erkanntes Fenster (oder Ebene), sonst ganzer Bildschirm
+      const r = S.hover || { x: 0, y: 0, w: S.W, h: S.H };
+      S.sel = { x: r.x, y: r.y, w: r.w, h: r.h };
     }
     S.hover = null;
     if (S.sel && (S.sel.w < 2 || S.sel.h < 2)) S.sel = null;
@@ -593,6 +754,17 @@ fx.addEventListener('dblclick', (e) => {
 
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
+// Mausrad: zwischen Bildschirm, Fenster und Bereichen im Fenster wechseln
+fx.addEventListener(
+  'wheel',
+  (e) => {
+    if (!S.ready || S.sel || S.drag) return;
+    e.preventDefault();
+    stepDepth(e.deltaY > 0 ? 1 : -1);
+  },
+  { passive: false }
+);
+
 // ---------------------------------------------------------------- Lupe
 
 function updateLoupe() {
@@ -606,22 +778,23 @@ function updateLoupe() {
   tctx.putImageData(data, 0, 0);
   lctx.imageSmoothingEnabled = false;
   lctx.fillStyle = '#000';
-  lctx.fillRect(0, 0, 121, 121);
-  lctx.drawImage(tiny, 0, 0, 11, 11, 0, 0, 121, 121);
-  lctx.strokeStyle = 'rgba(255,255,255,0.08)';
+  lctx.fillRect(0, 0, 132, 132);
+  lctx.drawImage(tiny, 0, 0, 11, 11, 0, 0, 132, 132);
+  lctx.strokeStyle = 'rgba(255,255,255,0.07)';
   lctx.lineWidth = 1;
   lctx.beginPath();
   for (let i = 1; i < 11; i++) {
-    lctx.moveTo(i * 11 + 0.5, 0);
-    lctx.lineTo(i * 11 + 0.5, 121);
-    lctx.moveTo(0, i * 11 + 0.5);
-    lctx.lineTo(121, i * 11 + 0.5);
+    lctx.moveTo(i * 12 + 0.5, 0);
+    lctx.lineTo(i * 12 + 0.5, 132);
+    lctx.moveTo(0, i * 12 + 0.5);
+    lctx.lineTo(132, i * 12 + 0.5);
   }
   lctx.stroke();
-  lctx.strokeStyle = '#000';
-  lctx.strokeRect(54.5, 54.5, 12, 12);
+  lctx.strokeStyle = 'rgba(0,0,0,0.6)';
+  lctx.strokeRect(59.5, 59.5, 13, 13);
   lctx.strokeStyle = '#fff';
-  lctx.strokeRect(55.5, 55.5, 10, 10);
+  lctx.lineWidth = 2;
+  lctx.strokeRect(61, 61, 10, 10);
 
   const i = (5 * 11 + 5) * 4;
   const hex = A.toHex(data.data[i], data.data[i + 1], data.data[i + 2]);
@@ -745,6 +918,7 @@ window.addEventListener('keydown', (e) => {
     }
     return;
   }
+  if (key === 'Tab' && !S.sel) return e.preventDefault(), stepDepth(e.shiftKey ? -1 : 1);
   if (key === 'Enter') return e.preventDefault(), finish(ACTION.copy);
   if (key === 'F3') return e.preventDefault(), finish(ACTION.pin);
   if (key.startsWith('Arrow')) return e.preventDefault(), nudge(key, e.shiftKey, e.altKey);
@@ -763,7 +937,7 @@ let hintTimer = 0;
 function flashHint() {
   hint.classList.add('show');
   clearTimeout(hintTimer);
-  hintTimer = setTimeout(() => hint.classList.remove('show'), 2600);
+  hintTimer = setTimeout(() => hint.classList.remove('show'), 3200);
 }
 
 function loadPrefs() {
@@ -788,6 +962,7 @@ function savePrefs() {
 }
 
 buildToolbar();
+tooltips(toolbar);
 listen('overlay:open', (e) => open(e.payload));
 listen('overlay:reset', () => reset());
 invoke('overlay_pending').then(open).catch(() => {});

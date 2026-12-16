@@ -1,17 +1,19 @@
 // Quick-Access-Karte: erscheint nach jeder Aufnahme unten rechts.
 
-import { invoke, listen, applyTheme, toImageData } from './shared/tauri.js';
+import { invoke, listen, applyTheme, toImageData, tooltips } from './shared/tauri.js';
 import { icon } from './shared/icons.js';
 
 const card = document.getElementById('card');
 const canvas = document.getElementById('img');
 const sizeEl = document.getElementById('size');
-const statusEl = document.getElementById('status');
+const stateEl = document.getElementById('state');
+const fileEl = document.getElementById('file');
 const bar = document.querySelector('.progress i');
 
 for (const [act, name] of [['close', 'close'], ['copy', 'copy'], ['save', 'save'], ['edit', 'edit'], ['pin', 'pin'], ['reveal', 'folder']]) {
-  document.querySelector(`[data-act="${act}"]`).innerHTML = icon(name);
+  document.querySelector(`.ibtn[data-act="${act}"]`).innerHTML = icon(name);
 }
+tooltips(card);
 
 let info = null;
 let timer = 0;
@@ -19,7 +21,7 @@ let hovering = false;
 
 listen('quick:show', async (e) => {
   info = e.payload;
-  applyTheme(info.theme);
+  applyTheme(info.theme, info.accent);
   const img = toImageData(await invoke('get_last_image'));
   drawThumb(img);
   sizeEl.textContent = `${info.width} × ${info.height}`;
@@ -45,26 +47,33 @@ function drawThumb(img) {
 
   // In die Vorschaufläche einpassen (Seitenverhältnis bleibt)
   const box = document.querySelector('.thumb');
-  const bw = box.clientWidth - 20;
-  const bh = box.clientHeight - 20;
+  const bw = box.clientWidth - 28;
+  const bh = box.clientHeight - 28;
   const fit = Math.min(bw / img.width, bh / img.height, 1);
   canvas.style.width = `${Math.max(1, Math.round(img.width * fit))}px`;
   canvas.style.height = `${Math.max(1, Math.round(img.height * fit))}px`;
 }
 
+const check = `<span class="ok">${icon('check')}</span>`;
+
 function setStatus() {
-  if (info.note) {
-    statusEl.textContent = info.note;
-    statusEl.className = /fehl|nicht|kein/i.test(info.note) ? '' : 'ok';
-    statusEl.title = info.note;
-    return;
-  }
-  const parts = [];
-  if (info.copied) parts.push('Kopiert');
-  if (info.path) parts.push('Gespeichert');
-  statusEl.textContent = parts.length ? `✓ ${parts.join(' · ')}` : 'Bereit';
-  statusEl.className = parts.length ? 'ok' : '';
-  statusEl.title = info.path || '';
+  const name = info.path ? info.path.split(/[\\/]/).pop() : '';
+  fileEl.textContent = name;
+  fileEl.hidden = !name;
+  fileEl.dataset.tip = info.path ? `Im Ordner zeigen: ${info.path}` : '';
+  document.querySelector('.ibtn[data-act="copy"]').hidden = info.copied;
+  document.querySelector('.ibtn[data-act="save"]').hidden = !!info.path;
+
+  let text;
+  if (info.note) text = info.note;
+  else if (info.copied && info.path) text = 'Kopiert und gespeichert';
+  else if (info.copied) text = 'In die Zwischenablage kopiert';
+  else if (info.path) text = 'Gespeichert';
+  else text = '';
+  const ok = info.note ? !/fehl|nicht|kein/i.test(info.note) : info.copied || !!info.path;
+  stateEl.className = ok ? 'state' : 'state muted';
+  stateEl.innerHTML = `${ok ? check : ''}<span></span>`;
+  stateEl.querySelector('span:last-child').textContent = text || `${info.width} × ${info.height}`;
 }
 
 function arm() {
@@ -124,8 +133,8 @@ card.addEventListener('click', async (e) => {
         return invoke('reveal_last');
     }
   } catch (err) {
-    statusEl.textContent = String(err);
-    statusEl.className = '';
+    stateEl.className = 'state muted';
+    stateEl.textContent = String(err);
   }
 });
 

@@ -132,7 +132,7 @@ body {
 .btn.primary {
   border-color: transparent;
   background: var(--accent);
-  color: var(--accent-text);
+  color: var(--accent-fg);
 }
 .btn.ghost {
   border-color: transparent;

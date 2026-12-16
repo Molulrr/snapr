@@ -28,32 +28,60 @@
       <!-- Allgemein -->
       <section data-page="general">
         <h1>Allgemein</h1>
+
+        <h2>Nach jeder Aufnahme</h2>
         <div class="group">
           <label class="row">
-            <div><b>Mit Windows starten</b><small>Snapr läuft unauffällig im Tray und ist sofort bereit.</small></div>
-            <input type="checkbox" class="switch" data-key="autostart" />
+            <span class="ico" data-icon="copy"></span>
+            <div class="grow"><b>In die Zwischenablage kopieren</b><small>Direkt einfügen mit Strg+V.</small></div>
+            <input type="checkbox" class="switch" data-key="copyToClipboard" />
+          </label>
+          <label class="row">
+            <span class="ico" data-icon="save"></span>
+            <div class="grow"><b>Im Speicherordner sichern</b><small>Jeder Screenshot wird zusätzlich als Datei gespeichert.</small></div>
+            <input type="checkbox" class="switch" data-key="autoSave" />
+          </label>
+          <div class="row folder">
+            <span class="ico" data-icon="folder"></span>
+            <div class="grow"><b>Speicherordner</b><small class="path saveDir"></small></div>
+            <button class="btn" data-pick-dir>Ändern …</button>
+            <button class="ibtn" data-open-dir data-tip="Im Explorer öffnen"><i data-icon="external"></i></button>
+          </div>
+        </div>
+
+        <h2>Vorschau</h2>
+        <div class="group">
+          <label class="row">
+            <div class="grow"><b>Vorschau nach der Aufnahme</b><small>Kleine Karte unten rechts mit Bearbeiten, Anpinnen und Ordner.</small></div>
+            <input type="checkbox" class="switch" data-key="showQuickCard" />
           </label>
           <div class="row">
-            <div><b>Erscheinungsbild</b><small>Gilt für alle Snapr-Fenster.</small></div>
+            <div class="grow"><b>Anzeigedauer</b><small>Bleibt offen, solange die Maus darauf ist.</small></div>
+            <div class="range">
+              <input type="range" min="2" max="20" step="1" data-key="quickCardSeconds" data-unit=" s" />
+              <output data-out="quickCardSeconds"></output>
+            </div>
+          </div>
+        </div>
+
+        <h2>Darstellung</h2>
+        <div class="group">
+          <div class="row">
+            <div class="grow"><b>Erscheinungsbild</b><small>Gilt für alle Snapr-Fenster.</small></div>
             <div class="seg" data-key="theme">
               <button data-value="system">System</button>
               <button data-value="light">Hell</button>
               <button data-value="dark">Dunkel</button>
             </div>
           </div>
-        </div>
-        <div class="group">
-          <label class="row">
-            <div><b>Vorschau nach der Aufnahme</b><small>Kleine Karte unten rechts mit Kopieren, Speichern und Anpinnen.</small></div>
-            <input type="checkbox" class="switch" data-key="showQuickCard" />
-          </label>
           <div class="row">
-            <div><b>Anzeigedauer</b><small>Bleibt offen, solange die Maus darauf ist.</small></div>
-            <div class="range">
-              <input type="range" min="2" max="20" step="1" data-key="quickCardSeconds" data-unit=" s" />
-              <output data-out="quickCardSeconds"></output>
-            </div>
+            <div class="grow"><b>Akzentfarbe</b><small>Für Auswahl, Knöpfe und Markierungen.</small></div>
+            <div class="swatches" id="accents"></div>
           </div>
+          <label class="row">
+            <div class="grow"><b>Mit Windows starten</b><small>Snapr läuft im Infobereich und ist sofort bereit.</small></div>
+            <input type="checkbox" class="switch" data-key="autostart" />
+          </label>
         </div>
       </section>
 
@@ -62,22 +90,17 @@
         <h1>Aufnahme</h1>
         <div class="group">
           <label class="row">
-            <div><b>Fenster automatisch erkennen</b><small>Beim Überfahren wird das Fenster markiert – ein Klick nimmt es auf.</small></div>
+            <span class="ico" data-icon="capture"></span>
+            <div class="grow">
+              <b>Fenster automatisch erkennen</b>
+              <small>Das Fenster unter dem Mauszeiger wird markiert, ein Klick nimmt es genau auf. Mit dem Mausrad wechselst du zwischen Fenster, Bereichen darin und ganzem Bildschirm. Wird nichts erkannt, nimmt ein Klick den ganzen Bildschirm auf.</small>
+            </div>
             <input type="checkbox" class="switch" data-key="detectWindows" />
           </label>
           <label class="row">
-            <div><b>Lupe mit Pixel-Raster</b><small>Zeigt Koordinaten und Farbwert unter dem Mauszeiger.</small></div>
+            <span class="ico" data-icon="search"></span>
+            <div class="grow"><b>Lupe mit Pixel-Raster</b><small>Zeigt Koordinaten und Farbwert unter dem Mauszeiger.</small></div>
             <input type="checkbox" class="switch" data-key="showMagnifier" />
-          </label>
-        </div>
-        <div class="group">
-          <label class="row">
-            <div><b>In die Zwischenablage kopieren</b><small>Auch beim Speichern über Strg+S.</small></div>
-            <input type="checkbox" class="switch" data-key="copyToClipboard" />
-          </label>
-          <label class="row">
-            <div><b>Automatisch speichern</b><small>Jeder Screenshot landet zusätzlich als PNG im Speicherordner.</small></div>
-            <input type="checkbox" class="switch" data-key="autoSave" />
           </label>
         </div>
       </section>
@@ -87,31 +110,49 @@
         <h1>Tastenkürzel</h1>
 
         <div class="group hero">
-          <div class="row">
-            <div>
-              <b>Win + Shift + S verwenden</b>
-              <small id="clipText">Ersetzt das Snipping Tool. Windows fragt danach einmal, welche App genutzt werden soll – dort „Snapr“ und „Immer“ wählen.</small>
+          <label class="row">
+            <span class="keys-art"><kbd>Win</kbd><kbd>Shift</kbd><kbd>S</kbd></span>
+            <div class="grow">
+              <b>Win + Shift + S öffnet Snapr</b>
+              <small>Snapr fängt die Tasten direkt ab, ohne Rückfrage von Windows. Das Snipping Tool bleibt installiert und kommt zurück, sobald du das ausschaltest.</small>
             </div>
-            <span id="clipBadge" class="badge"></span>
-          </div>
-          <div class="row actions">
-            <button class="btn primary" id="clipOn">Win + Shift + S übernehmen</button>
-            <button class="btn" id="clipOff">Zurück zum Snipping Tool</button>
-          </div>
+            <input type="checkbox" class="switch" data-key="interceptWinShiftS" />
+          </label>
         </div>
+        <details class="alt">
+          <summary>Andere Methode über Windows-Standard-Apps</summary>
+          <div class="group">
+            <div class="row">
+              <div class="grow">
+                <b>Snapr als App für Bildschirmausschnitte eintragen</b>
+                <small id="clipText">Nur nötig, wenn das direkte Abfangen nicht klappt, zum Beispiel weil ein Programm mit Administratorrechten im Vordergrund ist. Windows fragt danach einmal nach der App: „Snapr“ und „Immer“ wählen.</small>
+              </div>
+              <span id="clipBadge" class="badge"></span>
+            </div>
+            <div class="row actions">
+              <button class="btn" id="clipOn">Eintragen</button>
+              <button class="btn ghost" id="clipOff">Zurück zum Snipping Tool</button>
+            </div>
+          </div>
+        </details>
 
+        <h2>Eigene Tastenkürzel</h2>
         <div class="group">
           <div class="row">
-            <div><b>Bereich aufnehmen</b><small>Auswahl, Fenster oder ganzer Monitor</small></div>
-            <div class="hk-wrap"><button class="hotkey" data-key="hotkeyRegion"></button><button class="ibtn clear" data-clear="hotkeyRegion" title="Entfernen"></button></div>
+            <div class="grow"><b>Bereich aufnehmen</b><small>Auswahl, Fenster oder ganzer Bildschirm</small></div>
+            <div class="hk-wrap"><button class="hotkey" data-key="hotkeyRegion"></button><button class="ibtn clear" data-clear="hotkeyRegion" data-tip="Entfernen"></button></div>
           </div>
           <div class="row">
-            <div><b>Ganzen Bildschirm aufnehmen</b><small>Monitor unter dem Mauszeiger, sofort</small></div>
-            <div class="hk-wrap"><button class="hotkey" data-key="hotkeyFullscreen"></button><button class="ibtn clear" data-clear="hotkeyFullscreen" title="Entfernen"></button></div>
+            <div class="grow"><b>Aktives Fenster aufnehmen</b><small>Sofort, ohne Auswahl</small></div>
+            <div class="hk-wrap"><button class="hotkey" data-key="hotkeyWindow"></button><button class="ibtn clear" data-clear="hotkeyWindow" data-tip="Entfernen"></button></div>
           </div>
           <div class="row">
-            <div><b>Letzten Bereich wiederholen</b><small>Gleicher Ausschnitt, neuer Inhalt</small></div>
-            <div class="hk-wrap"><button class="hotkey" data-key="hotkeyLastRegion"></button><button class="ibtn clear" data-clear="hotkeyLastRegion" title="Entfernen"></button></div>
+            <div class="grow"><b>Ganzen Bildschirm aufnehmen</b><small>Monitor unter dem Mauszeiger, sofort</small></div>
+            <div class="hk-wrap"><button class="hotkey" data-key="hotkeyFullscreen"></button><button class="ibtn clear" data-clear="hotkeyFullscreen" data-tip="Entfernen"></button></div>
+          </div>
+          <div class="row">
+            <div class="grow"><b>Letzten Bereich wiederholen</b><small>Gleicher Ausschnitt, neuer Inhalt</small></div>
+            <div class="hk-wrap"><button class="hotkey" data-key="hotkeyLastRegion"></button><button class="ibtn clear" data-clear="hotkeyLastRegion" data-tip="Entfernen"></button></div>
           </div>
           <div id="hkErrors" class="errors" hidden></div>
         </div>
@@ -124,7 +165,9 @@
 
         <h2>Im Aufnahme-Fenster</h2>
         <div class="group keys">
-          <div><span>Kopieren &amp; schließen</span><span><kbd>Enter</kbd><kbd>Strg</kbd><kbd>C</kbd></span></div>
+          <div><span>Fenster aufnehmen</span><span><kbd>Klick</kbd></span></div>
+          <div><span>Ebene wechseln: Bildschirm, Fenster, Bereich im Fenster</span><span><kbd>Mausrad</kbd><kbd>Tab</kbd></span></div>
+          <div><span>Fertig (kopieren und speichern)</span><span><kbd>Enter</kbd><kbd>Strg</kbd><kbd>C</kbd></span></div>
           <div><span>Speichern</span><span><kbd>Strg</kbd><kbd>S</kbd></span></div>
           <div><span>Anpinnen</span><span><kbd>Strg</kbd><kbd>T</kbd></span></div>
           <div><span>Auswahl verschieben / Größe</span><span><kbd>←↑→↓</kbd><kbd>Shift</kbd>+<kbd>←↑→↓</kbd></span></div>
@@ -143,18 +186,19 @@
       <section data-page="save" hidden>
         <h1>Speichern</h1>
         <div class="group">
-          <div class="row">
-            <div class="grow"><b>Speicherordner</b><small id="saveDir" class="path"></small></div>
+          <div class="row folder">
+            <span class="ico" data-icon="folder"></span>
+            <div class="grow"><b>Speicherordner</b><small class="path saveDir"></small></div>
+            <button class="btn" data-pick-dir>Ändern …</button>
+            <button class="ibtn" data-open-dir data-tip="Im Explorer öffnen"><i data-icon="external"></i></button>
           </div>
           <div class="row actions">
-            <button class="btn" id="pickDir">Ordner ändern …</button>
-            <button class="btn" id="openDir">Im Explorer öffnen</button>
-            <button class="btn ghost" id="resetDir">Standard</button>
+            <button class="btn ghost" id="resetDir">Auf Standard zurücksetzen (Bilder\Snapr)</button>
           </div>
         </div>
         <div class="group">
           <div class="row">
-            <div><b>Dateiformat</b><small>PNG ist verlustfrei, JPG am kleinsten, WebP verlustfrei und kompakt. Dateiname mit Datum und Uhrzeit.</small></div>
+            <div class="grow"><b>Dateiformat</b><small>PNG ist verlustfrei, JPG am kleinsten, WebP verlustfrei und kompakt. Der Dateiname enthält Datum und Uhrzeit.</small></div>
             <div class="seg" data-key="format">
               <button data-value="png">PNG</button>
               <button data-value="jpg">JPG</button>
@@ -162,7 +206,7 @@
             </div>
           </div>
           <div class="row" id="qualityRow">
-            <div><b>JPG-Qualität</b><small>Höher = schärfer, aber größere Dateien.</small></div>
+            <div class="grow"><b>JPG-Qualität</b><small>Höher ist schärfer, die Dateien werden größer.</small></div>
             <div class="range">
               <input type="range" min="50" max="100" step="1" data-key="jpegQuality" data-unit=" %" />
               <output data-out="jpegQuality"></output>
@@ -185,15 +229,15 @@
         <h1>Verlauf</h1>
         <div class="group">
           <label class="row">
-            <div><b>Verlauf speichern</b><small>Jeder Screenshot landet mit Vorschau im Verlauf – unabhängig vom Speicherordner.</small></div>
+            <div class="grow"><b>Verlauf speichern</b><small>Jeder Screenshot landet mit Vorschau im Verlauf – unabhängig vom Speicherordner.</small></div>
             <input type="checkbox" class="switch" data-key="historyEnabled" />
           </label>
           <label class="row">
-            <div><b>Text für die Suche erkennen</b><small>Snapr liest Text in Screenshots mit der Windows-Texterkennung (offline), damit du danach suchen kannst.</small></div>
+            <div class="grow"><b>Text für die Suche erkennen</b><small>Snapr liest Text in Screenshots mit der Windows-Texterkennung (offline), damit du danach suchen kannst.</small></div>
             <input type="checkbox" class="switch" data-key="ocrIndex" />
           </label>
           <div class="row">
-            <div><b>Maximale Anzahl</b><small>Ältere Einträge werden automatisch entfernt. Favoriten bleiben immer.</small></div>
+            <div class="grow"><b>Maximale Anzahl</b><small>Ältere Einträge werden automatisch entfernt. Favoriten bleiben immer.</small></div>
             <div class="range">
               <input type="range" min="20" max="1000" step="20" data-key="historyLimit" />
               <output data-out="historyLimit"></output>
@@ -218,7 +262,7 @@
             <small>Schlanke Screenshot-App für Windows. Rust-Kern mit Tauri, Oberfläche in Vanilla JS.</small>
           </div>
         </div>
-        <p class="note">Tipp: Ein Linksklick auf das Tray-Icon startet sofort eine Aufnahme, ein Rechtsklick öffnet das Menü mit Selbstauslöser, Texterkennung und Verlauf.</p>
+        <p class="note">Ein Linksklick auf das Snapr-Symbol im Infobereich startet sofort eine Aufnahme, ein Rechtsklick öffnet das Menü mit Selbstauslöser, Texterkennung und Verlauf.</p>
       </section>
     </main>
 

@@ -6,13 +6,15 @@
 
 Schlanke, moderne Screenshot-App für Windows. Rust-Kern mit **Tauri 2**, Oberfläche in **Vanilla JS/HTML/CSS** – kein Node, kein Framework, kein Build-Schritt fürs Frontend.
 
-## Funktionen (Version 1.0)
+## Funktionen (Version 1.1)
 
 **Aufnahme**
 - **Hotkeys:** `Druck` = Bereich · `Strg+Druck` = ganzer Monitor · `Shift+Druck` = letzten Bereich wiederholen (alle frei belegbar)
-- **Win+Shift+S** übernehmen (Einstellungen › Tastenkürzel) – ersetzt das Snipping Tool
+- **Win+Shift+S** öffnet Snapr direkt, ohne Rückfrage von Windows (abschaltbar unter Einstellungen › Tastenkürzel)
+- **Immer kopiert und gespeichert:** jede Aufnahme liegt in der Zwischenablage und als Datei in `Bilder\Snapr` (Ordner änderbar)
 - **Overlay** über alle Monitore, Bildschirm wird eingefroren, gemischte Skalierung pro Monitor
-- **Fenster-Erkennung:** Fenster leuchtet beim Überfahren auf, Klick nimmt es auf; Klick ins Leere = ganzer Monitor
+- **Fenster-Erkennung:** pixelgenaue Fensterränder über die Windows-API, auch kleine Fenster und Dialoge. Das Fenster unter dem Mauszeiger ist sofort markiert, ein Klick nimmt es auf. Mausrad oder Tab wechselt zwischen Bereichen im Fenster, dem Fenster und dem ganzen Bildschirm. Wird nichts erkannt, nimmt ein Klick den ganzen Bildschirm auf
+- **Aktives Fenster** per Alt+Druck, ohne Auswahl
 - **Lupe** mit Pixel-Raster, Koordinaten und Farbwert · `C` kopiert die Farbe als HEX, `Shift+C` als RGB
 - **Pixelgenau:** Pfeiltasten verschieben, `Shift`+Pfeil ändert die Größe, `Alt` = 10 px
 - **Selbstauslöser** 3 / 5 / 10 s (Tray-Menü)
@@ -53,7 +55,7 @@ Der erste Build lädt alle Crates und dauert ein paar Minuten, danach geht es sc
 
 ## Installer bauen
 
-**Am einfachsten:** Doppelklick auf `Installer-bauen.bat`. Das Skript prüft Rust, die C++ Build Tools und die Tauri-CLI, installiert Fehlendes auf Nachfrage per `winget` und baut den Installer. Fertig liegt er in `dist\Snapr_1.0.0_x64-setup.exe`, der Explorer öffnet sich mit der Datei.
+**Am einfachsten:** Doppelklick auf `Installer-bauen.bat`. Das Skript prüft Rust, die C++ Build Tools und die Tauri-CLI, installiert Fehlendes auf Nachfrage per `winget` und baut den Installer. Fertig liegt er in `dist\Snapr_1.1.0_x64-setup.exe`, der Explorer öffnet sich mit der Datei.
 
 Von Hand geht es mit:
 
@@ -74,10 +76,14 @@ cargo tauri build --bundles nsis
 
 Alle Dateien liegen in `branding/`: `snapr-logo.svg` (Hauptlogo), `snapr-logo-klein.svg` (für 16–24 px), `snapr-zeichen-weiss.svg` (nur das Zeichen für farbige Flächen), Schriftzug hell/dunkel sowie PNGs in 512 und 1024 px. Die App-Icons in `src-tauri/icons/` sind daraus erzeugt; `icon.ico` enthält jede Größe von 16 bis 256 px als eigenes, scharfes Bild.
 
-## Win+Shift+S einrichten
+## Win+Shift+S
 
-1. Einstellungen › Tastenkürzel › **Win + Shift + S übernehmen**
-2. Windows öffnet „Standard-Apps“ → bei **MS-SCREENCLIP** „Snapr“ wählen. Alternativ einfach Win+Shift+S drücken, „Snapr“ und „Immer“ wählen.
+Ab Version 1.1 fängt Snapr Win+Shift+S selbst ab (ein Tastatur-Hook wie bei PowerToys). Windows fragt dabei nicht nach einer App, und das Startmenü bleibt zu. Der Schalter liegt unter Einstellungen › Tastenkürzel.
+
+Einschränkung: Solange ein Programm mit Administratorrechten im Vordergrund ist, sieht Snapr die Tasten nicht, dann öffnet Windows sein eigenes Werkzeug. Für diesen Fall gibt es weiterhin den Weg über die Windows-Standard-Apps:
+
+1. Einstellungen › Tastenkürzel › *Andere Methode* › **Eintragen**
+2. Windows öffnet „Standard-Apps“ → bei **MS-SCREENCLIP** „Snapr“ wählen.
 3. Zurück geht es mit **Zurück zum Snipping Tool**.
 
 Hinweis: Im Entwicklungsmodus zeigt der Eintrag auf `target/debug/snapr.exe`. Nach der Installation den Knopf einmal erneut drücken, damit die installierte Version eingetragen wird. Falls Windows Snapr in der Liste nicht anbietet, hilft `installer/screenclip-alle-benutzer.reg` (Pfad anpassen, braucht Admin-Rechte).
@@ -91,7 +97,8 @@ snapr/
 ├─ src-tauri/                  Rust-Kern
 │  ├─ src/main.rs              Start, Plugins, Befehle, Startparameter
 │  ├─ src/state.rs             Gemeinsamer Zustand (Frames, Screenshots, Pins)
-│  ├─ src/capture.rs           Monitore einfrieren, Fenster finden (xcap)
+│  ├─ src/capture.rs           Monitore einfrieren (xcap), Fenster zuordnen
+│  ├─ src/win32.rs             Fenster per Windows-API, Win+Shift+S-Hook
 │  ├─ src/overlay.rs           Overlay-Fenster pro Monitor, Aufnahme-Ablauf
 │  ├─ src/output.rs            Zwischenablage, PNG/JPG/WebP, Workflows ausführen, Quick-Access-Karte
 │  ├─ src/ocr.rs               Texterkennung (Windows.Media.Ocr)

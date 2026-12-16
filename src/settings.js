@@ -1,6 +1,6 @@
 // Einstellungsfenster. Jede Änderung wird sofort gespeichert und angewendet.
 
-import { invoke, applyTheme, toast } from './shared/tauri.js';
+import { invoke, applyTheme, toast, tooltips, ACCENTS } from './shared/tauri.js';
 import { icon } from './shared/icons.js';
 
 const $ = (s) => document.querySelector(s);
@@ -17,8 +17,12 @@ async function init() {
   settings = view.settings;
   $('#version').textContent = `Version ${view.version}`;
   $('#version2').textContent = view.version;
-  $('#saveDir').textContent = view.effectiveSaveDir;
-  applyTheme(settings.theme);
+  showDir(view.effectiveSaveDir);
+  applyTheme(settings.theme, settings.accent);
+  $('#accents').innerHTML = Object.entries(ACCENTS)
+    .map(([id, a]) => `<button class="sw" data-accent="${id}" style="--c:${a.color}" data-tip="${a.name}" aria-label="${a.name}"></button>`)
+    .join('');
+  tooltips(document, { placement: 'auto' });
   render();
   await refreshScreenclip();
   await invoke('window_ready');
@@ -34,6 +38,7 @@ function render() {
     $(`[data-out="${el.dataset.key}"]`).textContent = `${settings[el.dataset.key]}${el.dataset.unit || ''}`;
   });
   $('#qualityRow').hidden = settings.format !== 'jpg';
+  $$('[data-accent]').forEach((b) => b.classList.toggle('on', b.dataset.accent === (settings.accent || 'iris')));
   $$('.hotkey[data-key]').forEach((b) => {
     if (!b.classList.contains('rec')) b.innerHTML = keysHtml(settings[b.dataset.key]);
   });
@@ -56,7 +61,7 @@ async function save() {
 
 function set(key, value) {
   settings[key] = value;
-  if (key === 'theme') applyTheme(value);
+  if (key === 'theme' || key === 'accent') applyTheme(settings.theme, settings.accent);
   render();
   save();
 }
@@ -84,6 +89,15 @@ $$('input[type=range][data-key]').forEach((el) => {
   el.addEventListener('change', () => set(el.dataset.key, Number(el.value)));
 });
 
+$('#accents').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-accent]');
+  if (b) set('accent', b.dataset.accent);
+});
+
+function showDir(dir) {
+  $$('.saveDir').forEach((el) => (el.textContent = dir));
+}
+
 $('#openHistory').addEventListener('click', () => invoke('open_history'));
 $('#clearHistory').addEventListener('click', async () => {
   await invoke('history_clear', { keepFavorites: true });
@@ -95,6 +109,7 @@ $('#clearHistory').addEventListener('click', async () => {
 const MODES = [
   ['region', 'Bereich'],
   ['fullscreen', 'Bildschirm'],
+  ['window', 'Aktives Fenster'],
   ['last', 'Letzter Bereich'],
 ];
 const ACTIONS = [
@@ -114,12 +129,12 @@ function renderWorkflows() {
       <div class="group wf ${wf.enabled ? '' : 'off'}" data-i="${i}">
         <div class="head">
           <input type="text" value="${escapeHtml(wf.name)}" data-field="name" maxlength="40" />
-          <input type="checkbox" class="switch" data-field="enabled" ${wf.enabled ? 'checked' : ''} title="Aktiv" />
-          <button class="ibtn" data-wf-del title="Workflow löschen">${icon('trash')}</button>
+          <input type="checkbox" class="switch" data-field="enabled" ${wf.enabled ? 'checked' : ''} data-tip="Aktiv" />
+          <button class="ibtn" data-wf-del data-tip="Workflow löschen">${icon('trash')}</button>
         </div>
         <div class="row">
           <div><b>Tastenkürzel</b></div>
-          <div class="hk-wrap"><button class="hotkey" data-wf="${i}">${keysHtml(wf.hotkey)}</button><button class="ibtn clear" data-wf-clear title="Entfernen">${icon('close')}</button></div>
+          <div class="hk-wrap"><button class="hotkey" data-wf="${i}">${keysHtml(wf.hotkey)}</button><button class="ibtn clear" data-wf-clear data-tip="Entfernen">${icon('close')}</button></div>
         </div>
         <div class="row">
           <div><b>Aufnahme</b></div>
@@ -179,18 +194,21 @@ $('#addWf').addEventListener('click', () => {
   save();
 });
 
-$('#pickDir').addEventListener('click', async () => {
-  const dir = await invoke('pick_folder');
-  if (dir) {
-    $('#saveDir').textContent = dir;
-    set('saveDir', dir);
-  }
-});
-$('#openDir').addEventListener('click', () => invoke('open_save_folder'));
+$$('[data-pick-dir]').forEach((b) =>
+  b.addEventListener('click', async () => {
+    const dir = await invoke('pick_folder');
+    if (dir) {
+      showDir(dir);
+      set('saveDir', dir);
+    }
+  })
+);
+$$('[data-open-dir]').forEach((b) => b.addEventListener('click', () => invoke('open_save_folder')));
 $('#resetDir').addEventListener('click', async () => {
-  set('saveDir', null);
+  settings.saveDir = null;
+  await save();
   const view = await invoke('get_settings');
-  $('#saveDir').textContent = view.effectiveSaveDir;
+  showDir(view.effectiveSaveDir);
 });
 $('#openKeyboard').addEventListener('click', () => invoke('open_windows_settings', { page: 'ms-settings:easeofaccess-keyboard' }));
 
@@ -204,7 +222,7 @@ async function refreshScreenclip() {
     $('#clipOn').disabled = $('#clipOff').disabled = true;
     return;
   }
-  badge.textContent = st.isDefault ? 'Aktiv' : st.registered ? 'Bereit – Auswahl in Windows offen' : 'Aus';
+  badge.textContent = st.isDefault ? 'Eingetragen' : st.registered ? 'Auswahl in Windows offen' : 'Nicht eingetragen';
   badge.className = `badge ${st.isDefault ? 'ok' : ''}`;
   $('#clipOff').disabled = !st.registered && !st.isDefault;
 }
